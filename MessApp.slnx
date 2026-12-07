@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="MessApp.API/MessApp.API.csproj" />
+  <Project Path="MessApp.Application/MessApp.Application.csproj" />
+  <Project Path="MessApp.Domain/MessApp.Domain.csproj" />
+  <Project Path="MessApp.Infrastructure/MessApp.Infrastructure.csproj" />
+</Solution>

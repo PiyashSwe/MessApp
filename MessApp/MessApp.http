@@ -1,0 +1,6 @@
+@MessApp_HostAddress = http://localhost:5100
+
+GET {{MessApp_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
