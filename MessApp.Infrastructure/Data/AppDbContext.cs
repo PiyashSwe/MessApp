@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<Deposit> Deposits => Set<Deposit>();
     public DbSet<ExtraCost> ExtraCosts => Set<ExtraCost>();
     public DbSet<MemberMonthSummary> MemberMonthSummaries => Set<MemberMonthSummary>();
+    public DbSet<MealRequest> MealRequests => Set<MealRequest>();
+    public DbSet<DevicePushToken> DevicePushTokens => Set<DevicePushToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -52,10 +54,30 @@ public class AppDbContext : DbContext
         {
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.Property(x => x.Note).HasMaxLength(300);
+            e.Property(x => x.ReceiptFileName).HasMaxLength(100);
             e.HasIndex(x => new { x.MessMonthId, x.Date });
             e.HasOne(x => x.MessMonth).WithMany(m => m.Bazars).HasForeignKey(x => x.MessMonthId);
             e.HasOne(x => x.BoughtBy).WithMany().HasForeignKey(x => x.BoughtByMemberId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<MealRequest>(e =>
+        {
+            e.Property(x => x.Count).HasPrecision(5, 2);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.Property(x => x.ReviewNote).HasMaxLength(300);
+            e.HasIndex(x => new { x.MemberId, x.Date, x.Status });
+            e.HasOne(x => x.MessMonth).WithMany().HasForeignKey(x => x.MessMonthId);
+            e.HasOne(x => x.Member).WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ReviewedByUser).WithMany().HasForeignKey(x => x.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<DevicePushToken>(e =>
+        {
+            e.HasIndex(x => x.Token).IsUnique();
+            e.Property(x => x.Token).HasMaxLength(512).IsRequired();
+            e.Property(x => x.Platform).HasMaxLength(20).IsRequired();
+            e.HasOne(x => x.Member).WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Deposit

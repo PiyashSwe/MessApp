@@ -8,7 +8,12 @@ namespace MessApp.Infrastructure.Months;
 public class MonthService : IMonthService
 {
     private readonly AppDbContext _db;
-    public MonthService(AppDbContext db) => _db = db;
+    private readonly ICalculationService _calculations;
+    public MonthService(AppDbContext db, ICalculationService calculations)
+    {
+        _db = db;
+        _calculations = calculations;
+    }
 
     public async Task<List<MonthDto>> GetAllAsync()
     {
@@ -40,13 +45,30 @@ public class MonthService : IMonthService
         return (ToDto(month), null);
     }
 
-    // Closing locks the month. The final summary snapshot will be added in Step 4.
+    // Closing locks the month and saves calculated balances as a snapshot.
     public async Task<(bool Success, string? Error)> CloseAsync(int id)
     {
-        var month = await _db.MessMonths.FindAsync(id);
+        var month = await _db.MessMonths.FirstOrDefaultAsync(x => x.Id == id);
         if (month is null) return (false, "Month not found.");
         if (month.IsClosed) return (false, "Month is already closed.");
 
+        var calculation = await _calculations.GetSummaryAsync(id);
+        if (calculation is null) return (false, "Month not found.");
+        foreach (var row in calculation.Members)
+        {
+            _db.MemberMonthSummaries.Add(new MemberMonthSummary
+            {
+                MessMonthId = id,
+                MemberId = row.MemberId,
+                TotalMeals = row.TotalMeals,
+                MealRate = row.MealRate,
+                MealCost = row.MealCost,
+                TotalDeposit = row.TotalDeposit,
+                SharedCost = row.SharedCost,
+                GiveTake = row.GiveTake,
+                FinalBalance = row.FinalBalance
+            });
+        }
         month.IsClosed = true;
         month.ClosedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();

@@ -1,9 +1,22 @@
 using System.Text;
+using FluentValidation;
 using MessApp.Application.Auth;
+using MessApp.Application.Members;      // NEW
+using MessApp.Application.Months;       // NEW
+using MessApp.Application.Meals;
+using MessApp.Application.Finance;
+using MessApp.Application.Notifications;
 using MessApp.Domain.Entities;
 using MessApp.Domain.Enums;
 using MessApp.Infrastructure.Auth;
 using MessApp.Infrastructure.Data;
+using MessApp.Infrastructure.Members;   // NEW
+using MessApp.Infrastructure.Months;    // NEW
+using MessApp.Infrastructure.Meals;
+using MessApp.Infrastructure.Finance;
+using MessApp.Infrastructure.Notifications;
+using MessApp.API.Middleware;
+using MessApp.API.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi;
@@ -35,7 +48,26 @@ if (string.IsNullOrWhiteSpace(jwt.Key) || Encoding.UTF8.GetByteCount(jwt.Key) < 
 }
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+
+// Services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IMemberService, MemberService>();   // NEW
+builder.Services.AddScoped<IMonthService, MonthService>();     // NEW
+builder.Services.AddScoped<ICalculationService, CalculationService>();
+builder.Services.AddScoped<IMealService, MealService>();
+builder.Services.AddScoped<IFinanceService, FinanceService>();
+builder.Services.AddScoped<IReportExportService, ReportExportService>();
+builder.Services.AddScoped<IMealRequestService, MealRequestService>();
+builder.Services.AddScoped<IBazarReceiptService, BazarReceiptService>();
+builder.Services.AddScoped<IPushNotificationService, PushNotificationService>();
+builder.Services.AddValidatorsFromAssemblyContaining<MessApp.Application.Validation.CreateMealRequestValidator>();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+builder.Services.AddCors(options => options.AddPolicy("ClientApp", policy =>
+{
+    if (allowedOrigins.Length > 0) policy.WithOrigins(allowedOrigins);
+    policy.AllowAnyHeader().AllowAnyMethod();
+}));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(opt =>
@@ -53,7 +85,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<FluentValidationActionFilter>());
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, _, _) =>
@@ -82,21 +114,35 @@ using (var scope = app.Services.CreateScope())
 
     if (!db.Users.Any())
     {
-        var manager = new Member
+        var seedPassword = builder.Configuration["SeedManager:Password"];
+        if (string.IsNullOrWhiteSpace(seedPassword))
         {
-            Name = "Manager",
-            Phone = "01700000000",
-            JoinDate = DateOnly.FromDateTime(DateTime.Today),
-            IsActive = true
-        };
-        db.Users.Add(new User
+            throw new InvalidOperationException(
+                "No manager account exists. Configure SeedManager:Password to create the initial manager account.");
+        }
+        else
         {
-            Phone = "01700000000",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@123"),
-            Role = UserRole.Manager,
-            Member = manager
-        });
-        db.SaveChanges();
+            if (seedPassword.Length < 8 || !seedPassword.Any(char.IsUpper) || !seedPassword.Any(char.IsLower)
+                || !seedPassword.Any(char.IsDigit) || Encoding.UTF8.GetByteCount(seedPassword) > 72)
+                throw new InvalidOperationException("SeedManager:Password must be 8-72 UTF-8 bytes and include uppercase, lowercase, and numeric characters.");
+
+            var seedPhone = builder.Configuration["SeedManager:Phone"] ?? "01700000000";
+            var manager = new Member
+            {
+                Name = builder.Configuration["SeedManager:Name"] ?? "Manager",
+                Phone = seedPhone,
+                JoinDate = DateOnly.FromDateTime(DateTime.Today),
+                IsActive = true
+            };
+            db.Users.Add(new User
+            {
+                Phone = seedPhone,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(seedPassword),
+                Role = UserRole.Manager,
+                Member = manager
+            });
+            db.SaveChanges();
+        }
     }
 }
 
@@ -124,7 +170,9 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/swagger/index.html", () => Results.Content(swaggerUi, "text/html"));
 }
 
+app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseHttpsRedirection();
+app.UseCors("ClientApp");
 app.UseAuthentication();   // must come before UseAuthorization
 app.UseAuthorization();
 app.MapControllers();

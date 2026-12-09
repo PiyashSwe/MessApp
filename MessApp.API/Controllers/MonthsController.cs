@@ -10,7 +10,12 @@ namespace MessApp.API.Controllers;
 public class MonthsController : ControllerBase
 {
     private readonly IMonthService _months;
-    public MonthsController(IMonthService months) => _months = months;
+    private readonly ICalculationService _calculations;
+    public MonthsController(IMonthService months, ICalculationService calculations)
+    {
+        _months = months;
+        _calculations = calculations;
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetAll() => Ok(await _months.GetAllAsync());
@@ -20,6 +25,14 @@ public class MonthsController : ControllerBase
     {
         var month = await _months.GetByIdAsync(id);
         return month is null ? NotFound() : Ok(month);
+    }
+
+    [HttpGet("{id:int}/summary")]
+    [Authorize(Roles = "Manager")]
+    public async Task<IActionResult> GetSummary(int id)
+    {
+        var summary = await _calculations.GetSummaryAsync(id);
+        return summary is null ? NotFound() : Ok(summary);
     }
 
     [HttpPost]

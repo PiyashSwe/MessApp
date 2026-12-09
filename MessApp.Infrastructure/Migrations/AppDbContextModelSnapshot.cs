@@ -47,6 +47,10 @@ namespace MessApp.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("ReceiptFileName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BoughtByMemberId");
@@ -88,6 +92,40 @@ namespace MessApp.Infrastructure.Migrations
                     b.HasIndex("MessMonthId");
 
                     b.ToTable("Deposits");
+                });
+
+            modelBuilder.Entity("MessApp.Domain.Entities.DevicePushToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("DevicePushTokens");
                 });
 
             modelBuilder.Entity("MessApp.Domain.Entities.ExtraCost", b =>
@@ -151,6 +189,58 @@ namespace MessApp.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Meals");
+                });
+
+            modelBuilder.Entity("MessApp.Domain.Entities.MealRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Count")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MessMonthId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessMonthId");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("MemberId", "Date", "Status");
+
+                    b.ToTable("MealRequests");
                 });
 
             modelBuilder.Entity("MessApp.Domain.Entities.Member", b =>
@@ -341,6 +431,17 @@ namespace MessApp.Infrastructure.Migrations
                     b.Navigation("MessMonth");
                 });
 
+            modelBuilder.Entity("MessApp.Domain.Entities.DevicePushToken", b =>
+                {
+                    b.HasOne("MessApp.Domain.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("MessApp.Domain.Entities.ExtraCost", b =>
                 {
                     b.HasOne("MessApp.Domain.Entities.MessMonth", "MessMonth")
@@ -369,6 +470,32 @@ namespace MessApp.Infrastructure.Migrations
                     b.Navigation("Member");
 
                     b.Navigation("MessMonth");
+                });
+
+            modelBuilder.Entity("MessApp.Domain.Entities.MealRequest", b =>
+                {
+                    b.HasOne("MessApp.Domain.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MessApp.Domain.Entities.MessMonth", "MessMonth")
+                        .WithMany()
+                        .HasForeignKey("MessMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MessApp.Domain.Entities.User", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Member");
+
+                    b.Navigation("MessMonth");
+
+                    b.Navigation("ReviewedByUser");
                 });
 
             modelBuilder.Entity("MessApp.Domain.Entities.MemberMonthSummary", b =>

@@ -27,3 +27,10 @@ public enum CostType
     Maintenance = 6,
     Other = 7
 }
+
+public enum MealRequestStatus
+{
+    Pending = 1,
+    Approved = 2,
+    Rejected = 3
+}

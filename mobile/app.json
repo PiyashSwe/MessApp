@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "MessApp",
+    "slug": "messapp-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": ["expo-secure-store"],
+    "android": {
+      "package": "com.messapp.mobile"
+    },
+    "ios": {
+      "bundleIdentifier": "com.messapp.mobile"
+    }
+  }
+}

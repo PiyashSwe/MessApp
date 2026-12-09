@@ -65,6 +65,37 @@ public class Bazar
     public int BoughtByMemberId { get; set; }
     public Member BoughtBy { get; set; } = default!;
     public string? Note { get; set; }
+    public string? ReceiptFileName { get; set; }
+}
+
+// A member's request to turn meals on, off, or change their count for a date.
+public class MealRequest
+{
+    public int Id { get; set; }
+    public int MessMonthId { get; set; }
+    public MessMonth MessMonth { get; set; } = default!;
+    public int MemberId { get; set; }
+    public Member Member { get; set; } = default!;
+    public DateOnly Date { get; set; }
+    public decimal Count { get; set; }
+    public MealRequestStatus Status { get; set; } = MealRequestStatus.Pending;
+    public string? Note { get; set; }
+    public DateTime RequestedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public int? ReviewedByUserId { get; set; }
+    public User? ReviewedByUser { get; set; }
+    public string? ReviewNote { get; set; }
+}
+
+// Push tokens registered by a member's mobile devices.
+public class DevicePushToken
+{
+    public int Id { get; set; }
+    public int MemberId { get; set; }
+    public Member Member { get; set; } = default!;
+    public string Token { get; set; } = default!;
+    public string Platform { get; set; } = default!;
+    public DateTime UpdatedAt { get; set; }
 }
 
 // Advance money given by a member

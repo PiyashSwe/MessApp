@@ -33,6 +33,17 @@ public class AuthController : ControllerBase
             : BadRequest(new { message = error });
     }
 
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+            return Unauthorized();
+
+        var (success, error) = await _auth.ChangePasswordAsync(userId, request);
+        return success ? Ok(new { message = "Password changed successfully." }) : BadRequest(new { message = error });
+    }
+
     // Quick check that the token works
     [HttpGet("me")]
     public IActionResult Me() => Ok(new
